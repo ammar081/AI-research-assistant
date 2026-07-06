@@ -2,6 +2,10 @@
 
 A document research workspace for uploading PDFs, asking questions, and receiving source-grounded answers with page-level citations.
 
+## Preview
+
+![AI Research Assistant interface](docs/app_screenshot.png)
+
 ## Overview
 
 The application implements a retrieval-augmented generation workflow for PDF documents. It extracts text from uploaded PDFs, splits it into page-aware chunks, stores embeddings in PostgreSQL with pgvector, retrieves relevant passages for a user question, and generates answers that cite the retrieved sources.
