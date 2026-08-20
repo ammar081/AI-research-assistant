@@ -1,5 +1,6 @@
 import type { ChatMessage, SearchResult } from "./types";
 
+// Turns the retrieved chunks into a numbered list the model can cite, like "[1] ...".
 export function buildContext(matches: SearchResult[]) {
   return matches
     .map(
@@ -9,6 +10,7 @@ ${match.content}`
     .join("\n\n");
 }
 
+// Keeps only the last few turns so the prompt doesn't grow forever.
 export function buildHistory(messages: ChatMessage[] = []) {
   return messages
     .slice(-6)
@@ -16,6 +18,7 @@ export function buildHistory(messages: ChatMessage[] = []) {
     .join("\n");
 }
 
+// Builds the full prompt sent to the chat model: instructions, recent history, sources, question.
 export function buildAnswerPrompt({
   question,
   matches,

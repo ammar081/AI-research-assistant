@@ -6,6 +6,7 @@ export const metadata: Metadata = {
   description: "PDF research assistant with RAG, semantic search, and citations."
 };
 
+// Root layout every page renders inside.
 export default function RootLayout({
   children
 }: Readonly<{

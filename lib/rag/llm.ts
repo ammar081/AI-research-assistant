@@ -1,28 +1,9 @@
-import { GoogleGenerativeAI } from "@google/generative-ai";
-import OpenAI from "openai";
 import { getChatConfig } from "./config";
-import { AppError } from "./errors";
 import { buildAnswerPrompt } from "./prompts";
+import { getGeminiClient, getOpenAIClient } from "./providers";
 import type { ChatMessage, SearchResult } from "./types";
 
-function getOpenAIClient() {
-  if (!process.env.OPENAI_API_KEY) {
-    throw new AppError("OPENAI_API_KEY is missing. Add it to .env.local.", 500);
-  }
-
-  return new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
-}
-
-function getGeminiClient() {
-  const apiKey = process.env.GEMINI_API_KEY || process.env.GOOGLE_GENERATIVE_AI_API_KEY;
-
-  if (!apiKey) {
-    throw new AppError("GEMINI_API_KEY is missing. Add it to .env.local.", 500);
-  }
-
-  return new GoogleGenerativeAI(apiKey);
-}
-
+// Asks the configured chat model to answer a question using the retrieved chunks as context.
 export async function generateAnswer({
   question,
   matches,

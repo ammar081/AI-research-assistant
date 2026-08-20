@@ -9,10 +9,12 @@ import { saveDocumentWithChunks } from "@/lib/rag/repository";
 export const runtime = "nodejs";
 export const maxDuration = 60;
 
+// Turns "my-report_v2.pdf" into a nicer display title like "my report v2".
 function titleFromFilename(filename: string) {
   return filename.replace(/\.pdf$/i, "").replace(/[-_]+/g, " ").trim() || filename;
 }
 
+// Rejects anything that isn't a PDF or is over the configured size limit.
 function assertPdf(file: File) {
   const looksLikePdf =
     file.type === "application/pdf" || file.name.toLowerCase().endsWith(".pdf");
@@ -26,6 +28,8 @@ function assertPdf(file: File) {
   }
 }
 
+// Handles a PDF upload: validate it, extract text, chunk it, embed the chunks,
+// then save the document and its chunks to the database.
 export async function POST(request: Request) {
   try {
     const formData = await request.formData();

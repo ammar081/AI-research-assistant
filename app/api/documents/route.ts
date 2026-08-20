@@ -1,18 +1,11 @@
 import { NextResponse } from "next/server";
 import { deleteDocument, listDocuments } from "@/lib/rag/repository";
 import { toErrorMessage, toStatus } from "@/lib/rag/errors";
+import { isUuid } from "@/lib/rag/validation";
 
 export const runtime = "nodejs";
 
-function isUuid(value: string | null) {
-  return Boolean(
-    value &&
-      /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(
-        value
-      )
-  );
-}
-
+// Lists every indexed document, newest first.
 export async function GET() {
   try {
     const documents = await listDocuments();
@@ -25,6 +18,7 @@ export async function GET() {
   }
 }
 
+// Deletes a document by id, passed as a query param (?id=...).
 export async function DELETE(request: Request) {
   try {
     const url = new URL(request.url);
@@ -34,7 +28,7 @@ export async function DELETE(request: Request) {
       return NextResponse.json({ error: "A valid document id is required." }, { status: 400 });
     }
 
-    await deleteDocument(id as string);
+    await deleteDocument(id);
     return NextResponse.json({ ok: true });
   } catch (error) {
     return NextResponse.json(

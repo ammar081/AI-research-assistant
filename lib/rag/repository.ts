@@ -12,6 +12,7 @@ import type {
   StoredChatMessage
 } from "./types";
 
+// Raw shapes of the rows Postgres gives back (snake_case columns).
 type DocumentRow = {
   id: string;
   title: string;
@@ -40,6 +41,8 @@ type ChatMessageRow = {
   citations: Citation[] | null;
   created_at: Date;
 };
+
+// Below: little "row to API type" mappers - camelCase the fields, parse numbers/dates.
 
 function mapDocument(row: DocumentRow): DocumentRecord {
   return {
@@ -76,6 +79,8 @@ function mapChatMessage(row: ChatMessageRow): StoredChatMessage {
   };
 }
 
+// --- Documents ---
+
 export async function listDocuments() {
   const rows = await query<DocumentRow>(`
     SELECT id, title, filename, mime_type, page_count, chunk_count,
@@ -87,6 +92,7 @@ export async function listDocuments() {
   return rows.map(mapDocument);
 }
 
+// Deletes a document and un-selects it from any chats that had it picked.
 export async function deleteDocument(id: string) {
   const rows = await withTransaction(async (client) => {
     const deleted = await client.query<{ id: string }>(
@@ -110,6 +116,8 @@ export async function deleteDocument(id: string) {
   }
 }
 
+// Inserts one row per chunk, one at a time (chunk counts are small enough that
+// batching isn't worth the extra complexity).
 async function insertChunks(
   client: PoolClient,
   documentId: string,
@@ -136,6 +144,7 @@ async function insertChunks(
   }
 }
 
+// Saves a newly uploaded document plus all its embedded chunks in one transaction.
 export async function saveDocumentWithChunks({
   title,
   filename,
@@ -178,6 +187,9 @@ export async function saveDocumentWithChunks({
   });
 }
 
+// Finds the most similar chunks to a query vector, using cosine distance.
+// Only searches chunks embedded with the same provider/model/dimensions as the
+// query, since vectors from different models aren't comparable.
 export async function semanticSearch({
   vector,
   documentIds,
@@ -230,6 +242,7 @@ export async function semanticSearch({
     params
   );
 
+  // sourceNumber is just the rank in this result set - it's what the model cites as [1], [2], etc.
   return rows.map((row, index) => ({
     sourceNumber: index + 1,
     chunkId: Number(row.chunk_id),
@@ -242,6 +255,8 @@ export async function semanticSearch({
     similarity: Number(row.similarity)
   }));
 }
+
+// --- Chat sessions ---
 
 export async function listChatSessions() {
   const rows = await query<ChatSessionRow>(`
@@ -278,6 +293,7 @@ export async function createChatSession({
   return mapChatSession(rows[0]);
 }
 
+// Fetches a chat session plus every message in it, oldest first.
 export async function getChatSession(id: string) {
   const sessionRows = await query<ChatSessionRow>(
     `SELECT
@@ -312,6 +328,8 @@ export async function getChatSession(id: string) {
   };
 }
 
+// Renames a chat and/or changes which documents it's scoped to.
+// Only touches the fields that were actually passed in (COALESCE keeps the rest as-is).
 export async function updateChatSession({
   id,
   title,
@@ -328,7 +346,8 @@ export async function updateChatSession({
       selected_document_ids = COALESCE($3::uuid[], selected_document_ids),
       updated_at = now()
     WHERE id = $1
-    RETURNING id, title, selected_document_ids, 0 AS message_count, created_at, updated_at`,
+    RETURNING id, title, selected_document_ids, created_at, updated_at,
+      (SELECT COUNT(*) FROM chat_messages WHERE session_id = chat_sessions.id) AS message_count`,
     [id, title ?? null, documentIds ?? null]
   );
 
@@ -350,6 +369,7 @@ export async function deleteChatSession(id: string) {
   }
 }
 
+// Wipes all messages in a session but keeps the session itself around.
 export async function clearChatSessionMessages(id: string) {
   await withTransaction(async (client) => {
     const session = await client.query<{ id: string }>(
@@ -369,6 +389,8 @@ export async function clearChatSessionMessages(id: string) {
   });
 }
 
+// Saves one question/answer round trip: updates the session, then stores both
+// the user's question and the assistant's answer as messages.
 export async function saveChatExchange({
   sessionId,
   title,

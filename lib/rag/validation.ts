@@ -1,3 +1,4 @@
+// Checks that a value is a proper UUID string (also narrows the type for TS).
 export function isUuid(value: unknown): value is string {
   return (
     typeof value === "string" &&
@@ -7,6 +8,8 @@ export function isUuid(value: unknown): value is string {
   );
 }
 
+// Filters a list of unknown values down to only the valid UUIDs.
+// Used so we never trust document ids coming straight from a request body.
 export function validDocumentIds(value: unknown) {
   if (!Array.isArray(value)) {
     return [];

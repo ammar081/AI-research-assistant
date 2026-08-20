@@ -1,6 +1,8 @@
+-- pgvector for embedding storage/search, pgcrypto for gen_random_uuid().
 CREATE EXTENSION IF NOT EXISTS vector;
 CREATE EXTENSION IF NOT EXISTS pgcrypto;
 
+-- One row per uploaded PDF.
 CREATE TABLE IF NOT EXISTS documents (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   title text NOT NULL,
@@ -13,6 +15,9 @@ CREATE TABLE IF NOT EXISTS documents (
   uploaded_at timestamptz NOT NULL DEFAULT now()
 );
 
+-- One row per text chunk, with its embedding vector.
+-- embedding has no fixed size because we support providers with different
+-- vector dimensions (OpenAI vs Gemini) in the same table.
 CREATE TABLE IF NOT EXISTS document_chunks (
   id bigserial PRIMARY KEY,
   document_id uuid NOT NULL REFERENCES documents(id) ON DELETE CASCADE,
@@ -30,12 +35,14 @@ CREATE TABLE IF NOT EXISTS document_chunks (
 CREATE INDEX IF NOT EXISTS document_chunks_document_id_idx
   ON document_chunks (document_id);
 
+-- Lets semantic search quickly filter to chunks from a matching provider/model/size.
 CREATE INDEX IF NOT EXISTS document_chunks_embedding_config_idx
   ON document_chunks (embedding_provider, embedding_model, embedding_dimensions);
 
 CREATE INDEX IF NOT EXISTS documents_uploaded_at_idx
   ON documents (uploaded_at DESC);
 
+-- One row per conversation thread.
 CREATE TABLE IF NOT EXISTS chat_sessions (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   title text NOT NULL DEFAULT 'New research chat',
@@ -44,6 +51,7 @@ CREATE TABLE IF NOT EXISTS chat_sessions (
   updated_at timestamptz NOT NULL DEFAULT now()
 );
 
+-- One row per message (user question or assistant answer) in a session.
 CREATE TABLE IF NOT EXISTS chat_messages (
   id bigserial PRIMARY KEY,
   session_id uuid NOT NULL REFERENCES chat_sessions(id) ON DELETE CASCADE,

@@ -10,6 +10,7 @@ import { isUuid, validDocumentIds } from "@/lib/rag/validation";
 export const runtime = "nodejs";
 export const maxDuration = 60;
 
+// Keeps only well-formed chat messages and caps how much history we send back to the model.
 function validMessages(messages: unknown): ChatMessage[] {
   if (!Array.isArray(messages)) {
     return [];
@@ -28,15 +29,19 @@ function validMessages(messages: unknown): ChatMessage[] {
     .slice(-8);
 }
 
+// Used to auto-title a new chat from its first question.
 function compactTitle(value: string) {
   return value.length > 48 ? `${value.slice(0, 48).trim()}...` : value;
 }
 
+// Pulls the [1], [2] etc. source numbers the model actually cited in its answer.
 function citedSourceNumbers(answer: string) {
   const matches = answer.matchAll(/\[(\d+)\]/g);
   return new Set(Array.from(matches, (match) => Number(match[1])));
 }
 
+// Only shows citations the model actually referenced. If it didn't cite anything,
+// fall back to showing the top few matches so the user still sees something.
 function toCitations(matches: Awaited<ReturnType<typeof semanticSearch>>, answer: string) {
   const cited = citedSourceNumbers(answer);
   const filteredMatches = cited.size
@@ -55,6 +60,8 @@ function toCitations(matches: Awaited<ReturnType<typeof semanticSearch>>, answer
   }));
 }
 
+// Handles one chat question: embed it, search for relevant chunks, ask the
+// model for an answer, then (optionally) save the exchange to a session.
 export async function POST(request: Request) {
   try {
     const body = await request.json();
@@ -78,6 +85,7 @@ export async function POST(request: Request) {
       limit: getTopK()
     });
 
+    // Nothing relevant found - don't bother calling the chat model, just say so.
     if (!matches.length) {
       const answer =
         "I could not find relevant passages in the selected documents. Try another question or upload a document with selectable text.";

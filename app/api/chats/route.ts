@@ -5,6 +5,7 @@ import { validDocumentIds } from "@/lib/rag/validation";
 
 export const runtime = "nodejs";
 
+// Lists all chat sessions, most recently updated first.
 export async function GET() {
   try {
     const sessions = await listChatSessions();
@@ -17,6 +18,7 @@ export async function GET() {
   }
 }
 
+// Starts a new chat session, optionally pre-selecting some documents.
 export async function POST(request: Request) {
   try {
     const body = await request.json().catch(() => ({}));

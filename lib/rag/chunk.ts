@@ -1,5 +1,6 @@
 import type { ChunkInput, PdfPage } from "./types";
 
+// Cleans up whitespace so chunks don't have weird spacing or blank line spam.
 function normalizeWhitespace(value: string) {
   return value
     .replace(/\r/g, "\n")
@@ -8,10 +9,13 @@ function normalizeWhitespace(value: string) {
     .trim();
 }
 
+// Rough guess at token count - about 4 characters per token.
 function estimateTokenCount(value: string) {
   return Math.max(1, Math.ceil(value.length / 4));
 }
 
+// Finds a good place to cut a chunk - prefers sentence/line breaks over
+// cutting mid-word, but won't look too far back (lowerBound) for one.
 function findBreakPoint(text: string, target: number, lowerBound: number) {
   const punctuationBreak = Math.max(
     text.lastIndexOf(". ", target),
@@ -28,6 +32,7 @@ function findBreakPoint(text: string, target: number, lowerBound: number) {
   return spaceBreak >= lowerBound ? spaceBreak : target;
 }
 
+// Splits page text into overlapping chunks sized for the embedding model.
 export function chunkPages(
   pages: PdfPage[],
   chunkSize: number,
@@ -43,6 +48,7 @@ export function chunkPages(
       continue;
     }
 
+    // Short page - no need to split it up.
     if (text.length <= chunkSize) {
       chunks.push({
         pageNumber: page.pageNumber,
@@ -77,6 +83,8 @@ export function chunkPages(
         break;
       }
 
+      // Step forward by less than the full chunk so the next chunk overlaps a bit,
+      // but always move at least 1 character to guarantee we make progress.
       start = Math.max(end - overlap, start + 1);
     }
   }

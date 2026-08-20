@@ -1,6 +1,8 @@
 import { Pool, type PoolClient, type QueryResultRow } from "pg";
 import { AppError } from "./errors";
 
+// Stash the pool on globalThis so hot-reloading in dev doesn't spawn a new
+// connection pool on every file change.
 const globalForPg = globalThis as unknown as {
   pgPool?: Pool;
 };
@@ -15,6 +17,7 @@ function getConnectionString() {
   return connectionString;
 }
 
+// Lazily creates (and reuses) the Postgres connection pool.
 export function getPool() {
   if (!globalForPg.pgPool) {
     globalForPg.pgPool = new Pool({
@@ -26,6 +29,7 @@ export function getPool() {
   return globalForPg.pgPool;
 }
 
+// Runs a query and just gives you the rows back.
 export async function query<T extends QueryResultRow>(
   text: string,
   params: unknown[] = []
@@ -34,6 +38,7 @@ export async function query<T extends QueryResultRow>(
   return result.rows;
 }
 
+// Runs a callback inside a BEGIN/COMMIT block, rolling back if anything throws.
 export async function withTransaction<T>(
   callback: (client: PoolClient) => Promise<T>
 ) {

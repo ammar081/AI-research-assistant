@@ -14,6 +14,7 @@ type RouteContext = {
   params: Promise<{ id: string }>;
 };
 
+// Grabs the :id route param and makes sure it's a real UUID before we use it.
 async function readId(context: RouteContext) {
   const { id } = await context.params;
 
@@ -24,6 +25,7 @@ async function readId(context: RouteContext) {
   return id;
 }
 
+// Gets one chat session plus its full message history.
 export async function GET(_request: Request, context: RouteContext) {
   try {
     const id = await readId(context);
@@ -37,6 +39,7 @@ export async function GET(_request: Request, context: RouteContext) {
   }
 }
 
+// Updates a chat: either clears its messages, or renames it / changes its documents.
 export async function PATCH(request: Request, context: RouteContext) {
   try {
     const id = await readId(context);
@@ -65,6 +68,7 @@ export async function PATCH(request: Request, context: RouteContext) {
   }
 }
 
+// Deletes a chat session entirely.
 export async function DELETE(_request: Request, context: RouteContext) {
   try {
     const id = await readId(context);
